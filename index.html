@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поиск прошивки</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: #0a0a18;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .bg {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; z-index: 0;
+        }
+        .bg .orb {
+            position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.25;
+        }
+        .bg .orb1 { width: 400px; height: 400px; background: #2979ff; top: -100px; right: -50px; animation: drift 14s ease-in-out infinite alternate; }
+        .bg .orb2 { width: 300px; height: 300px; background: #00e5ff; bottom: -80px; left: -80px; animation: drift 11s ease-in-out infinite alternate-reverse; }
+        @keyframes drift {
+            0%   { transform: translate(0,0) scale(1); }
+            50%  { transform: translate(25px,-15px) scale(1.08); }
+            100% { transform: translate(-15px,25px) scale(0.95); }
+        }
+
+        .wrapper {
+            position: relative; z-index: 1;
+            width: 100%; max-width: 550px; padding: 20px;
+        }
+
+        .main-card {
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(40px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 28px; padding: 40px 30px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+            text-align: center;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .title {
+            font-size: 1.8rem; font-weight: 900;
+            background: linear-gradient(135deg, #2979ff, #00e5ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 0.9rem; color: rgba(255,255,255,0.4);
+            margin-bottom: 30px; line-height: 1.6;
+        }
+        .subtitle b { color: #82b1ff; }
+
+        .task-box {
+            background: rgba(41,121,255,0.08);
+            border: 1px solid rgba(41,121,255,0.2);
+            border-radius: 16px; padding: 18px;
+            margin-bottom: 25px; text-align: left;
+        }
+        .task-box h3 {
+            font-size: 0.7rem; color: #82b1ff;
+            text-transform: uppercase; letter-spacing: 1.5px;
+            margin-bottom: 8px;
+        }
+        .task-box p {
+            font-size: 0.88rem; color: rgba(255,255,255,0.55); line-height: 1.6;
+        }
+        .task-box b { color: #00e5ff; }
+
+        .drop-zone {
+            border: 2px dashed rgba(41,121,255,0.3);
+            border-radius: 18px; padding: 40px 20px;
+            margin-bottom: 20px; cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #2979ff;
+            background: rgba(41,121,255,0.05);
+        }
+        .drop-zone.has-image { padding: 10px; border-style: solid; border-color: rgba(41,121,255,0.2); }
+
+        .drop-icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .drop-text { font-size: 0.85rem; color: rgba(255,255,255,0.35); }
+        .drop-text b { color: #82b1ff; }
+
+        .preview-img {
+            max-width: 100%; max-height: 180px;
+            border-radius: 12px; display: none;
+        }
+
+        .file-input { display: none; }
+
+        .or-text {
+            font-size: 0.75rem; color: rgba(255,255,255,0.2);
+            margin-bottom: 15px; text-transform: uppercase; letter-spacing: 2px;
+        }
+
+        .paste-hint {
+            font-size: 0.8rem; color: rgba(255,255,255,0.3);
+            margin-bottom: 20px;
+        }
+        .paste-hint kbd {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255,255,255,0.08);
+            padding: 2px 8px; border-radius: 5px;
+            font-size: 0.75rem; color: #82b1ff;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .submit-btn {
+            width: 100%; padding: 17px; font-size: 1rem;
+            font-family: 'Inter', sans-serif; font-weight: 700;
+            background: linear-gradient(135deg, #2979ff, #00e5ff);
+            border: none; border-radius: 16px; color: #fff;
+            cursor: pointer; transition: all 0.3s ease;
+            text-transform: uppercase; letter-spacing: 2px;
+            position: relative; overflow: hidden;
+            margin-top: 5px;
+        }
+        .submit-btn::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.5s ease;
+        }
+        .submit-btn:hover::before { left: 100%; }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(41,121,255,0.25); }
+        .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .loading {
+            display: none; margin-top: 20px;
+        }
+        .loading.active { display: block; }
+        .spinner {
+            width: 30px; height: 30px; border: 3px solid rgba(41,121,255,0.2);
+            border-top-color: #2979ff; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-size: 0.85rem; color: rgba(255,255,255,0.4); }
+
+        .feedback {
+            margin-top: 15px; padding: 14px 20px; border-radius: 14px;
+            font-weight: 600; text-align: center; display: none; font-size: 0.9rem;
+        }
+        .feedback.correct { display: block; background: rgba(105,240,174,0.1); color: #69f0ae; border: 1px solid rgba(105,240,174,0.2); }
+        .feedback.wrong { display: block; background: rgba(255,82,82,0.1); color: #ff8a80; border: 1px solid rgba(255,82,82,0.2); }
+
+        @media (max-width: 600px) {
+            .main-card { padding: 25px 15px; border-radius: 20px; }
+            .title { font-size: 1.4rem; }
+            .drop-zone { padding: 25px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg">
+        <div class="orb orb1"></div>
+        <div class="orb orb2"></div>
+    </div>
+
+    <div class="wrapper">
+        <div class="main-card">
+            <div class="title">Поиск прошивки</div>
+            <div class="subtitle">Найди на <b>4PDA</b> информацию о прошивке <b>Realme UI 7</b> и загрузи скриншот</div>
+
+            <div class="task-box">
+                <h3>Задание</h3>
+                <p>Зайди на <b>4PDA</b> и найди информацию о прошивке <b>Realme UI 7</b>.<br>
+                Сделай скриншот где видно название прошивки и загрузи его ниже.</p>
+            </div>
+
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <div class="drop-icon">📸</div>
+                <div class="drop-text">Перетащи файл или <b>нажми чтобы выбрать</b></div>
+                <img class="preview-img" id="previewImg">
+            </div>
+            <input type="file" class="file-input" id="fileInput" accept="image/*">
+
+            <div class="or-text">или</div>
+            <div class="paste-hint">Вставь скриншот из буфера: <kbd>Ctrl</kbd> + <kbd>V</kbd></div>
+
+            <button class="submit-btn" id="submitBtn" onclick="checkImage()" disabled>Проверить</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div class="loading-text">Анализируем изображение...</div>
+            </div>
+
+            <div class="feedback" id="feedback"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script>
+        const NEXT_REDIRECT_URL = "https://kirillminecraft893-jpg.github.io/css/";
+        let currentFile = null;
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewImg = document.getElementById('previewImg');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // File select
+        fileInput.addEventListener('change', e => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+
+        // Drag & drop
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+
+        // Paste from clipboard
+        document.addEventListener('paste', e => {
+            const items = e.clipboardData.items;
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    handleFile(item.getAsFile());
+                    break;
+                }
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) return;
+            currentFile = file;
+            const url = URL.createObjectURL(file);
+            previewImg.src = url;
+            previewImg.style.display = 'block';
+            dropZone.classList.add('has-image');
+            submitBtn.disabled = false;
+        }
+
+        async function checkImage() {
+            if (!currentFile) return;
+
+            submitBtn.disabled = true;
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('feedback').className = 'feedback';
+
+            try {
+                const result = await Tesseract.recognize(currentFile, 'eng+rus', {
+                    logger: m => {}
+                });
+
+                const text = result.data.text.toLowerCase().replace(/\s+/g, ' ');
+                const keywords = ['realme ui 7', 'realmeui 7', 'realme ui7', 'realmeui7', 'realme ui  7'];
+                let found = false;
+                for (const kw of keywords) {
+                    if (text.includes(kw)) { found = true; break; }
+                }
+
+                document.getElementById('loading').classList.remove('active');
+
+                const fb = document.getElementById('feedback');
+                if (found) {
+                    fb.className = 'feedback correct';
+                    fb.textContent = 'Прошивка найдена! Перенаправление...';
+                    setTimeout(() => { window.location.href = NEXT_REDIRECT_URL; }, 1500);
+                } else {
+                    fb.className = 'feedback wrong';
+                    fb.textContent = 'На скриншоте не найдено название Realme UI 7. Попробуй другой скрин.';
+                    submitBtn.disabled = false;
+                }
+            } catch (err) {
+                document.getElementById('loading').classList.remove('active');
+                const fb = document.getElementById('feedback');
+                fb.className = 'feedback wrong';
+                fb.textContent = 'Ошибка при анализе. Попробуй ещё раз.';
+                submitBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
